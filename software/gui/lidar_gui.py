@@ -24,6 +24,7 @@ import pyqtgraph as pg
 from lds_protocol import LdsParser
 from version import __version__
 import update
+from fenster import Bildschirmpassung, Rollspalte, Umbruch, stil
 from demo_device import DemoLidar
 
 try:
@@ -72,7 +73,14 @@ QPlainTextEdit, QTableWidget {{ background: #0a0e12; border: 1px solid {GRID}; b
 QHeaderView::section {{ background: {PANEL}; color: {DIM}; border: none; padding: 3px; }}
 QTableWidget {{ gridline-color: {GRID}; }}
 QSplitter::handle {{ background: {BG}; }}
+QScrollBar:vertical {{ background: {BG}; width: 12px; margin: 0; }}
+QScrollBar:horizontal {{ background: {BG}; height: 12px; margin: 0; }}
+QScrollBar::handle {{ background: {GRID}; border-radius: 4px; margin: 2px; min-height: 24px; min-width: 24px; }}
+QScrollBar::handle:hover {{ background: {DIM}; }}
+QScrollBar::add-line, QScrollBar::sub-line {{ width: 0; height: 0; }}
+QScrollBar::add-page, QScrollBar::sub-page {{ background: none; }}
 """
+HUD_STYLE = f"background: transparent; color: {ACCENT}; font-family: Consolas, monospace; font-size: 10pt;"
 
 
 DEVICE_ID = "LDS007"
@@ -341,7 +349,7 @@ class MainWindow(QtWidgets.QMainWindow):
         b_csv = QtWidgets.QPushButton("CSV")
         b_csv.setToolTip("Aktuellen Scan speichern")
 
-        bar = QtWidgets.QHBoxLayout()
+        bar = Umbruch()
         for w in (self.mode, self.port, refresh, self.find_btn, self.baud, self.fmt, self.conn,
                   self.run_btn, self.stop_btn,
                   self._sep(), self.cmd, b_send, self._sep(),
@@ -349,13 +357,10 @@ class MainWindow(QtWidgets.QMainWindow):
                   self.pause, self._sep(), self.beam_chk, self.beam_slider,
                   self.beam_lbl, b_csv):
             bar.addWidget(w)
-        bar.addStretch()
 
         # ---------- Radar ----------
         self.radar = Radar()
         self.hud = QtWidgets.QLabel(self.radar)
-        self.hud.setStyleSheet(f"background: transparent; color: {ACCENT};"
-                               "font-family: Consolas, monospace; font-size: 10pt;")
         self.hud.move(16, 12)
         self.badge = QtWidgets.QLabel("LDS-007 · Format am 18.12. bestätigt", self.radar)
         self.badge.setStyleSheet(f"background: rgba(40,224,176,25); color: {ACCENT};"
@@ -387,7 +392,6 @@ class MainWindow(QtWidgets.QMainWindow):
 
         # ---------- Drehzahlverlauf ----------
         self.rpm_plot = pg.PlotWidget(background=PANEL)
-        self.rpm_plot.setMinimumHeight(140)
         self.rpm_plot.showGrid(x=False, y=True, alpha=0.15)
         self.rpm_plot.setLabel("left", "U/min")
         self.rpm_plot.setLabel("bottom", "s")
@@ -398,7 +402,6 @@ class MainWindow(QtWidgets.QMainWindow):
 
         # ---------- Profil (Distanz + Intensitaet ueber Winkel) ----------
         self.prof = pg.PlotWidget(background=PANEL)
-        self.prof.setMinimumHeight(150)
         self.prof.setLabel("bottom", "Winkel", units="°")
         self.prof.setLabel("left", "Distanz [mm]")
         self.prof.setXRange(0, 360, padding=0)
@@ -422,7 +425,6 @@ class MainWindow(QtWidgets.QMainWindow):
         self.table.verticalHeader().setVisible(False)
         self.table.horizontalHeader().setStretchLastSection(True)
         self.table.setEditTriggers(QtWidgets.QAbstractItemView.NoEditTriggers)
-        self.table.setMinimumHeight(230)
 
         self.hex = QtWidgets.QPlainTextEdit()
         self.hex.setReadOnly(True)
@@ -443,7 +445,9 @@ class MainWindow(QtWidgets.QMainWindow):
 
         split = QtWidgets.QSplitter()
         split.addWidget(self.radar)
-        split.addWidget(right_w)
+        # Reicht die Höhe nicht für alle Felder, lässt sich die rechte Spalte rollen
+        rollen = Rollspalte(right_w)
+        split.addWidget(rollen)
         split.setSizes([800, 700])
 
         self.status = QtWidgets.QLabel("Bereit")
@@ -463,8 +467,9 @@ class MainWindow(QtWidgets.QMainWindow):
         ver.setStyleSheet(f"color: {DIM};")
         foot.addWidget(ver)
         rl.addLayout(foot)
+        self.status.setSizePolicy(QtWidgets.QSizePolicy.Ignored, QtWidgets.QSizePolicy.Preferred)
         self.setCentralWidget(root)
-        self.setStyleSheet(STYLE)
+        self.passung = Bildschirmpassung(self, (1500, 900), self._zoomen)
 
         # ---------- Signale ----------
         refresh.clicked.connect(self.refresh_ports)
@@ -512,6 +517,13 @@ class MainWindow(QtWidgets.QMainWindow):
         s.setFrameShape(QtWidgets.QFrame.VLine)
         s.setStyleSheet(f"color: {GRID};")
         return s
+
+    def _zoomen(self, m):
+        """Schrift und Mindesthöhen auf den Maßstab des Bildschirms umstellen."""
+        self.setStyleSheet(stil(STYLE, m))
+        self.hud.setStyleSheet(stil(HUD_STYLE, m))
+        for w, hoehe in ((self.rpm_plot, 140), (self.prof, 150), (self.table, 230 if m >= 1 else 160)):
+            w.setMinimumHeight(round(hoehe * m))
 
     def resizeEvent(self, ev):
         super().resizeEvent(ev)
