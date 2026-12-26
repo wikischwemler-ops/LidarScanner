@@ -16,6 +16,7 @@ Links oben wählst du **Demo-Gerät** oder **Seriell (USB-UART)**. Danach auf �
 | Datei | Inhalt |
 |---|---|
 | `lidar_gui.py` | Oberfläche |
+| `fenster.py` | Fenstergröße: öffnet auf 13 bis 27 Zoll ganz sichtbar, Schrift skaliert mit, Leiste bricht um |
 | `lds_protocol.py` | Frame-Parser (eigenständig nutzbar, z. B. für eigene Skripte) |
 | `demo_device.py` | Simulierter Lidar, liefert denselben Bytestrom wie die Hardware |
 
