@@ -2,9 +2,7 @@
 
 Turns the laser scanner of an old robot vacuum (LDS-007) into a 360° scanner for the PC. An ESP32 passes the readings on over USB, the Windows program shows the room live as a radar and analyses it. Without hardware, a built-in demo device takes over.
 
-![LidarScanner with a real sensor: radar, key figures, speed and raw data](docs/images/echt_gui.png)
-
-![LidarScanner with the demo device](docs/images/gui_laeuft.png)
+![LidarScanner with the demo device: radar, key figures, analyses and speed](docs/images/window-scan.png)
 
 ## Key points
 
