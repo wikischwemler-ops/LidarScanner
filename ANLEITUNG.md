@@ -1,59 +1,59 @@
-# LidarScanner – Starten und Stoppen
+# LidarScanner – starting and stopping
 
-## Aufbau prüfen
-1. Lidar LDS-007 am ESP32-Trägerboard: rot → 5V (V-Pin, Jumper auf 5V), blau → GND, gelb → GPIO16, grün → GPIO17.
-2. Trägerboard extern versorgen (am besten 5 V über USB-C, sonst DC-Buchse).
-3. ESP32 per USB mit dem PC verbinden (Datenkabel). Er meldet sich als **LDS007** (zuletzt COM14).
+## Check the setup
+1. Lidar LDS-007 on the ESP32 carrier board: red → 5V (V pin, jumper on 5V), blue → GND, yellow → GPIO16, green → GPIO17.
+2. Power the carrier board externally (best 5 V over USB-C, otherwise the DC socket).
+3. Connect the ESP32 to the PC over USB (data cable). It reports as **LDS007** (last seen on COM14).
 
-## Starten
-1. Doppelklick auf **`start_lidar_gui.bat`** im Ordner LidarScanner
-   (oder im Terminal: `cd software\gui` und `python lidar_gui.py --serial`).
-2. In der GUI auf **„LDS007 suchen“** klicken. Der richtige COM-Port wird ausgewählt.
-3. **„Verbinden“** klicken.
-4. Den grünen Knopf **„▶ Start“** klicken. Der Motor läuft an, nach etwa 1–2 s erscheinen die Punkte.
+## Start
+1. Double-click **`start_lidar_gui.bat`** in the LidarScanner folder
+   (or in the terminal: `cd software\gui` and `python lidar_gui.py --serial`).
+2. In the GUI, click **"LDS007 suchen"** (find). The right COM port is selected.
+3. Click **"Verbinden"** (connect).
+4. Click the green button **"▶ Start"**. The motor starts, the points appear after about 1–2 s.
 
-## Stoppen
-1. Den roten Knopf **„■ Stop“** klicken. Der Motor hält an.
-2. **„Trennen“** klicken. (Läuft der Lidar noch, hält „Trennen“ oder Fenster-Schließen ihn automatisch an.)
-3. Fenster schließen. Danach kann die externe Versorgung ab.
+## Stop
+1. Click the red button **"■ Stop"**. The motor stops.
+2. Click **"Trennen"** (disconnect). (If the lidar is still running, "Trennen" or closing the window stops it automatically.)
+3. Close the window. After that, the external supply can be removed.
 
-## Ohne Hardware (Demo)
-`start_lidar_gui.bat demo` oder `python lidar_gui.py`: Die GUI zeigt einen simulierten Raum.
+## Without hardware (demo)
+`start_lidar_gui.bat demo` or `python lidar_gui.py`: the GUI shows a simulated room.
 
-## Analysen
-Rechts im Feld **Analysen** stehen sieben Auswertungen: Grundriss, Belegungskarte, Objekte, Bewegung, Heatmap, Materialkarte und Gesundheitscheck.
-Alle sind beim ersten Start an. Mit dem Haken schaltest du jede einzeln ab oder an, „alle an“ und „alle aus“ schalten alle. Die Auswahl bleibt beim nächsten Start erhalten.
-Die Bewegungserkennung lernt zuerst etwa 15 Umläufe lang den leeren Raum. Hat sich der Raum verändert, klick auf „neu lernen“.
+## Analyses
+The **Analysen** field on the right holds seven evaluations: floor plan, occupancy map, objects, motion, heatmap, material map and health check.
+All are on at the first start. The tick switches each one off or on, "alle an" and "alle aus" switch all of them. The choice is kept for the next start.
+Motion detection first learns the empty room for about 15 revolutions. If the room has changed, click "neu lernen" (learn again).
 
-## Ansicht und Größe
-- **⤢ An Bildschirm anpassen** (oben in der Leiste, auch Strg 0 oder Doppelklick ins Radar) holt alles zurück: Radar mittig und ganz sichtbar, rechte Spalte nach oben gerollt, Größe 100 %, Fenster ganz auf dem Bildschirm.
-- Die Größe der Oberfläche stellst du unten rechts ein (70 % bis 160 %) oder mit Strg + und Strg −. Die Einstellung bleibt gespeichert.
-- Das Programm passt sich Bildschirmgröße, Auflösung und Windows-Skalierung (125 %, 150 %, 200 %) selbst an. Ist das Fenster schmal oder hochkant, steht das Radar oben und die Kennzahlen darunter.
-- Im Radar kannst du mit dem Mausrad zoomen und ziehen. Es lässt sich dabei nie ganz aus dem Bild schieben.
+## View and size
+- **⤢ An Bildschirm anpassen** (fit to screen; at the top in the bar, also Ctrl 0 or a double-click in the radar) brings everything back: radar centred and fully visible, right column scrolled to the top, size 100 %, window entirely on the screen.
+- You set the size of the interface at the bottom right (70 % to 160 %) or with Ctrl + and Ctrl −. The setting is saved.
+- The program adapts to screen size, resolution and Windows scaling (125 %, 150 %, 200 %) by itself. If the window is narrow or upright, the radar is at the top and the figures below it.
+- In the radar you can zoom with the mouse wheel and drag. It can never be pushed entirely out of the picture.
 
 ## Updates
-- Beim Start schaut LidarScanner auf GitHub nach einer neuen Version. Gibt es eine, erscheint unten rechts der orange Knopf **⬆ Update installieren**.
-- **Nach Updates suchen** prüft sofort. Ist eine neue Version da, wird sie gleich geladen, mit der Prüfsumme kontrolliert und der Installer gestartet. LidarScanner schließt sich dafür und startet am Ende des Installers neu.
+- At the start, LidarScanner looks for a new version on GitHub. If there is one, the orange button **⬆ Update installieren** (install update) appears at the bottom right.
+- **Nach Updates suchen** (check for updates) checks at once. If there is a new version, it is downloaded, verified with the checksum and the installer is started. LidarScanner closes for this and restarts at the end of the installer.
 
-## Wenn etwas nicht geht
-| Problem | Lösung |
+## If something does not work
+| Problem | Solution |
 |---|---|
-| „Kein LDS007 gefunden“ | USB-Kabel prüfen (Datenkabel, direkt am Laptop, nicht am Dock). Anderes Programm (Arduino-IDE, Terminal) auf dem Port schließen. |
-| Motor dreht kurz und bleibt stehen | Versorgung zu schwach: externes 5-V-Netzteil verwenden. |
-| Keine Punkte, aber Bytes kommen | Nochmal „▶ Start“ klicken. Baudrate 115200, 8N1. |
-| Port belegt | GUI zuerst „Trennen“, dann neu verbinden. |
+| "Kein LDS007 gefunden" (none found) | Check the USB cable (data cable, directly on the laptop, not on the dock). Close other programs (Arduino IDE, terminal) on the port. |
+| Motor turns briefly and stops | Supply too weak: use an external 5 V power supply. |
+| No points, but bytes arrive | Click "▶ Start" again. Baud rate 115200, 8N1. |
+| Port in use | First "Trennen" in the GUI, then connect again. |
 
-Steuerbefehle an den ESP32 (im Feld „Befehl“ eingeben, „Senden“): `#ID?`, `#INFO?`, `#FWD=0`/`#FWD=1`, `#HELP`.
+Control commands to the ESP32 (type into the "Befehl" field, then "Senden"): `#ID?`, `#INFO?`, `#FWD=0`/`#FWD=1`, `#HELP`.
 
-## Das Kommando-Feld
-Rechts neben Start/Stop steht ein freies Textfeld mit „Senden“. Das brauchst du normal nicht.
-Es ist für Prüfbefehle an den ESP32, z. B. `#ID?` (antwortet `#ID:LDS007`), `#INFO?` oder `#PING`.
-Start und Stop schicken intern `startlds$` und `stoplds$`. Das `$` ist nur das Endezeichen dieser Lidar-Befehle.
+## The command field
+To the right of Start/Stop is a free text field with "Senden" (send). You normally do not need it.
+It is for test commands to the ESP32, e.g. `#ID?` (answers `#ID:LDS007`), `#INFO?` or `#PING`.
+Start and Stop send `startlds$` and `stoplds$` internally. The `$` is only the end character of these lidar commands.
 
-## Standalone-Programm (ohne Python)
+## Standalone program (without Python)
 
-- Installer `LidarScanner-Setup-<Version>.exe` aus dem GitHub-Release: installiert ohne Administratorrechte, legt Startmenü- und auf Wunsch Desktop-Verknüpfung an. Deinstallieren über Windows-Einstellungen → Apps.
-- Ohne Installation: `LidarScanner-<Version>-portable.exe` – Doppelklick genügt, startet direkt im Hardware-Modus.
-- Updates: Gibt es eine neue Version, erscheint unten rechts **⬆ Update installieren**.
-- Demo ohne Hardware: `LidarScanner.exe --demo`
-- Neu bauen nach Code-Änderungen: `packaging\build_exe.bat` (Installer und portable EXE unter `artifacts\`)
+- Installer `LidarScanner-Setup-<version>.exe` from the GitHub release: installs without administrator rights, creates Start menu and, on request, desktop shortcuts. Uninstall through Windows Settings → Apps.
+- Without installation: `LidarScanner-<version>-portable.exe` – a double-click is enough, starts directly in hardware mode.
+- Updates: if there is a new version, **⬆ Update installieren** appears at the bottom right.
+- Demo without hardware: `LidarScanner.exe --demo`
+- Rebuild after code changes: `packaging\build_exe.bat` (installer and portable EXE under `artifacts\`)
