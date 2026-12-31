@@ -43,6 +43,7 @@ Der LDS-007 dreht sich gut 4-mal pro Sekunde, misst rund 1000 Punkte pro Sekunde
 | 🔬 **Bis aufs Byte** | jeder 22-Byte-Frame dekodiert, dazu der rohe Hex-Strom |
 | ▶ **Ein Klick** | „LDS007 suchen“ findet den richtigen COM-Port, ▶ Start / ■ Stop steuern den Motor |
 | ⬆ **Updates** | meldet neue Versionen auf GitHub und installiert sie auf Wunsch |
+| 🧠 **7 Analysen** | Grundriss, Karte, Objekte, Bewegung, Heatmap, Material, Gesundheit – einzeln schaltbar |
 | 💾 **Export** | Scan als CSV mit Winkel, Distanz, Intensität und Flags |
 | 🧪 **Demo ohne Hardware** | `LidarScanner.exe --demo` simuliert einen Raum mit Säule, Glasfront, Schrank und einer laufenden Person |
 
@@ -52,6 +53,29 @@ Der LDS-007 dreht sich gut 4-mal pro Sekunde, misst rund 1000 Punkte pro Sekunde
     <td width="50%"><img src="docs/images/radar_intensitaet.png" alt="Farbe nach Intensität"><p align="center"><sub>Farbe nach <b>Signalstärke</b></sub></p></td>
   </tr>
 </table>
+
+## 🧠 Analysen aus den Rohdaten
+
+Sieben Analysen laufen live mit. Alle sind von Anfang an an und lassen sich im Feld **Analysen** einzeln ab- und wieder anschalten. Die Auswahl merkt sich das Programm.
+
+| Analyse | Was sie zeigt |
+|---|---|
+| 📐 **Grundriss & Raummaße** | Wände per RANSAC aus dem gemittelten Scan, Länge in Metern, Abstand, Ebenheit, sichtbare Fläche |
+| 🗺️ **Belegungskarte** | alle Treffer sammeln sich zu einer Karte des Raums |
+| 📦 **Objekte & Freiraum** | Gegenstände eingerahmt, nächstes Hindernis, größte freie Richtung |
+| 🚶 **Bewegung / Person** | lernt den leeren Raum, was näher ist = Bewegung, mit Spur und Geschwindigkeit |
+| 🔥 **Aufenthalts-Heatmap** | wo sich Bewegung am häufigsten aufhält |
+| 🪞 **Materialkarte** | Ring außen: starkes / schwaches / kein Echo (Glas, Schwarz, zu weit) |
+| ❤️ **Gesundheitscheck** | Rauschen, Drehzahl-Stabilität, Gültigkeit, Prüfsummen und ein Urteil |
+
+<table>
+  <tr>
+    <td width="50%"><img src="docs/images/analysen_demo.png" alt="Analysen mit dem Demo-Gerät"><p align="center"><sub>Demo-Gerät: Wände mit Längen, Person mit Spur und Heatmap</sub></p></td>
+    <td width="50%"><img src="docs/images/analysen_echt.png" alt="Analysen am echten Mitschnitt"><p align="center"><sub>Echter LDS-007-Mitschnitt: Wände, Objekte, Materialring</sub></p></td>
+  </tr>
+</table>
+
+Eine animierte Vorschau aller Analysen am echten Mitschnitt: [docs/analyse/analyse_vorschau.html](docs/analyse/analyse_vorschau.html)
 
 ## 🧭 So funktioniert's
 

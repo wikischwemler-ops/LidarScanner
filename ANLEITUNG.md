@@ -20,6 +20,11 @@
 ## Ohne Hardware (Demo)
 `start_lidar_gui.bat demo` oder `python lidar_gui.py`: Die GUI zeigt einen simulierten Raum.
 
+## Analysen
+Rechts im Feld **Analysen** stehen sieben Auswertungen: Grundriss, Belegungskarte, Objekte, Bewegung, Heatmap, Materialkarte und Gesundheitscheck.
+Alle sind beim ersten Start an. Mit dem Haken schaltest du jede einzeln ab oder an, „alle an“ und „alle aus“ schalten alle. Die Auswahl bleibt beim nächsten Start erhalten.
+Die Bewegungserkennung lernt zuerst etwa 15 Umläufe lang den leeren Raum. Hat sich der Raum verändert, klick auf „neu lernen“.
+
 ## Wenn etwas nicht geht
 | Problem | Lösung |
 |---|---|
