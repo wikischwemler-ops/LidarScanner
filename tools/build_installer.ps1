@@ -33,4 +33,8 @@ if (-not $iscc) { throw 'Inno Setup 6 nicht gefunden (https://jrsoftware.org/isi
 
 & $iscc "/DAppVersion=$version" packaging\lidarscanner.iss
 if ($LASTEXITCODE -ne 0) { throw 'Installer-Bau fehlgeschlagen.' }
-Write-Host "Fertig: artifacts\installer\LidarScanner-Setup-$version.exe und artifacts\portable\LidarScanner-$version-portable.exe"
+# Pruefsummen fuer den Updater (prueft den geladenen Installer gegen SHA256SUMS.txt)
+$files = @("installer\LidarScanner-Setup-$version.exe", "portable\LidarScanner-$version-portable.exe")
+$sums = $files | ForEach-Object { "$((Get-FileHash "artifacts\$_" -Algorithm SHA256).Hash.ToLower())  $(Split-Path $_ -Leaf)`n" }
+[IO.File]::WriteAllText("$root\artifacts\SHA256SUMS.txt", -join $sums)
+Write-Host "Fertig: artifacts\installer\LidarScanner-Setup-$version.exe und artifacts\portable\LidarScanner-$version-portable.exe und artifacts\SHA256SUMS.txt"

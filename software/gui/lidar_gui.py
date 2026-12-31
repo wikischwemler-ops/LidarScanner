@@ -67,6 +67,7 @@ QPushButton#run[active="true"] {{ background: #2fd08a; color: #04140f; }}
 QPushButton#halt {{ background: #7a2630; color: white; font-weight: 600; border: none; padding: 5px 16px; }}
 QPushButton#halt[active="true"] {{ background: {ERR}; }}
 QPushButton#run:disabled, QPushButton#halt:disabled {{ background: #1a2530; color: #50606c; }}
+QPushButton#fit {{ background: #16323a; border: 1px solid {ACCENT}; color: {ACCENT}; font-weight: 600; }}
 QPushButton#update {{ background: #ffb020; color: #1a1205; font-weight: 600; border: none; padding: 3px 14px; }}
 QComboBox, QLineEdit, QSpinBox, QDoubleSpinBox {{ background: #0f161d; border: 1px solid #27404d; border-radius: 6px; padding: 3px 6px; }}
 QCheckBox::indicator {{ width: 14px; height: 14px; }}
@@ -86,6 +87,7 @@ HUD_STYLE = f"background: transparent; color: {ACCENT}; font-family: Consolas, m
 
 
 DEVICE_ID = "LDS007"
+ZOOMSTUFEN = [0.7, 0.8, 0.9, 1.0, 1.1, 1.25, 1.4, 1.6]
 
 
 def probe_port(port, baud=115200, timeout=2.5):
@@ -216,7 +218,11 @@ class Radar(pg.PlotWidget):
         self.hideAxis("bottom")
         self.hideAxis("left")
         self.setMenuEnabled(False)
+        self.hideButtons()          # kein verstecktes „A“-Knöpfchen: dafür gibt es „An Bildschirm anpassen“
+        self._manuell = False       # hat der Nutzer selbst gezoomt oder verschoben?
+        self.getViewBox().sigRangeChangedManually.connect(lambda *_: setattr(self, "_manuell", True))
         self.max_r = 4000
+        self.m = 1.0
         self.static = []
         # Strahl + Faecher
         self.trail = []
@@ -249,21 +255,56 @@ class Radar(pg.PlotWidget):
         for r in range(step, max_r + 1, step):
             c = pg.PlotCurveItem(r * np.cos(t), r * np.sin(t),
                                  pen=pg.mkPen(GRID, width=1))
-            lbl = pg.TextItem(f"{r / 1000:g} m", color=DIM, anchor=(0, 1))
+            lbl = self._schrift(pg.TextItem(f"{r / 1000:g} m", color=DIM, anchor=(0, 1)))
             lbl.setPos(r * math.cos(math.radians(80)), r * math.sin(math.radians(80)))
             self.static += [c, lbl]
         for deg in range(0, 360, 30):
             a = math.radians(deg)
             ln = pg.PlotCurveItem([0, max_r * math.cos(a)], [0, max_r * math.sin(a)],
                                   pen=pg.mkPen(GRID, width=1, style=QtCore.Qt.DotLine))
-            lbl = pg.TextItem(f"{deg}°", color=DIM, anchor=(0.5, 0.5))
+            lbl = self._schrift(pg.TextItem(f"{deg}°", color=DIM, anchor=(0.5, 0.5)))
             lbl.setPos(max_r * 1.07 * math.cos(a), max_r * 1.07 * math.sin(a))
             self.static += [ln, lbl]
         for it in self.static:
             it.setZValue(-10)
             self.addItem(it)
         m = max_r * 1.15
+        # Verschieben und Zoomen nur so weit, dass das Radar nie aus dem Blick gerät
+        self.getViewBox().setLimits(xMin=-m * 4, xMax=m * 4, yMin=-m * 4, yMax=m * 4,
+                                    minXRange=300, minYRange=300, maxXRange=m * 8, maxYRange=m * 8)
+        self.anpassen()
+
+    def resizeEvent(self, ev):
+        super().resizeEvent(ev)
+        if not getattr(self, "_manuell", True):  # solange niemand gezoomt hat, passt das Radar immer ganz hinein
+            QtCore.QTimer.singleShot(0, self.anpassen)
+
+    def anpassen(self):
+        """Ganzes Radar mittig ins Feld."""
+        self._manuell = False
+        m = self.max_r * 1.15
         self.setRange(xRange=(-m, m), yRange=(-m, m), padding=0)
+
+    def mouseDoubleClickEvent(self, ev):
+        self.anpassen()
+        super().mouseDoubleClickEvent(ev)
+
+    def massstab(self, m):
+        """Schrift der Beschriftungen und Größe der Punkte an den Maßstab anpassen."""
+        if abs(m - self.m) < 1e-3:
+            return
+        self.m = m
+        self.set_range(self.max_r)
+        self.pts.setSize(4 * m)
+        self.glow.setSize(11 * m)
+        self.weak.setSize(7 * m)
+        self.inv.setSize(7 * m)
+
+    def _schrift(self, it):
+        f = QtGui.QFont()
+        f.setPointSizeF(8.5 * self.m)
+        it.setFont(f)
+        return it
 
     def show_beam(self, on):
         self.beam.setVisible(on)
@@ -348,6 +389,10 @@ class MainWindow(QtWidgets.QMainWindow):
                                     "der Lidar dreht unverändert schnell)")
         self.beam_lbl = QtWidgets.QLabel("4,0 s/U")
         self.beam_lbl.setMinimumWidth(52)
+        self.fit_btn = QtWidgets.QPushButton("⤢ An Bildschirm anpassen")
+        self.fit_btn.setObjectName("fit")
+        self.fit_btn.setToolTip("Holt alles zurück: Radar mittig, Kennzahlen nach oben, Größe passend zum Bildschirm "
+                                "(auch Strg 0 oder Doppelklick ins Radar)")
         b_csv = QtWidgets.QPushButton("CSV")
         b_csv.setToolTip("Aktuellen Scan speichern")
 
@@ -357,13 +402,20 @@ class MainWindow(QtWidgets.QMainWindow):
                   self._sep(), self.cmd, b_send, self._sep(),
                   self.color_by, self.persist, self.rng, self.cs, self.show_inv,
                   self.pause, self._sep(), self.beam_chk, self.beam_slider,
-                  self.beam_lbl, b_csv):
+                  self.beam_lbl, b_csv, self.fit_btn):
             bar.addWidget(w)
 
         # ---------- Radar ----------
         self.radar = Radar()
         self.ana = Analysator()
         self.einst = QtCore.QSettings("LidarScanner", "LidarScanner")
+        try:
+            self.user_zoom = float(self.einst.value("ansicht/zoom", 1.0))
+        except (TypeError, ValueError):
+            self.user_zoom = 1.0
+        if self.user_zoom not in ZOOMSTUFEN:
+            self.user_zoom = 1.0
+        self._auto_m = 1.0
         self.ebenen = AnalyseEbenen(self.radar, self.ana)
         self.ana_feld = AnalyseFeld(self.ana, self.einst)
         self.ana_feld.umgeschaltet.connect(self.ebenen.zeichnen)
@@ -451,10 +503,11 @@ class MainWindow(QtWidgets.QMainWindow):
         right_w = QtWidgets.QWidget()
         right_w.setLayout(right)
 
-        split = QtWidgets.QSplitter()
+        split = self.split = QtWidgets.QSplitter()
+        split.setChildrenCollapsible(False)
         split.addWidget(self.radar)
         # Reicht die Höhe nicht für alle Felder, lässt sich die rechte Spalte rollen
-        rollen = Rollspalte(right_w)
+        rollen = self.rollen = Rollspalte(right_w)
         split.addWidget(rollen)
         split.setSizes([800, 700])
 
@@ -471,13 +524,28 @@ class MainWindow(QtWidgets.QMainWindow):
         self.update_btn.hide()
         self.update_btn.clicked.connect(self.install_update)
         foot.addWidget(self.update_btn)
+        self.check_btn = QtWidgets.QPushButton("Nach Updates suchen")
+        self.check_btn.setToolTip("Prüft GitHub sofort. Eine neue Version wird geladen, geprüft und installiert.")
+        self.check_btn.setStyleSheet("padding: 2px 10px;")
+        self.check_btn.clicked.connect(self.updater_suchen)
+        foot.addWidget(self.check_btn)
+        self.zoom = QtWidgets.QComboBox()
+        self.zoom.setToolTip("Größe der Oberfläche (Strg + / Strg − / Strg 0)")
+        for z in ZOOMSTUFEN:
+            self.zoom.addItem(f"{round(z * 100)} %", z)
+        self.zoom.setCurrentIndex(ZOOMSTUFEN.index(self.user_zoom) if self.user_zoom in ZOOMSTUFEN else ZOOMSTUFEN.index(1.0))
+        self.zoom.currentIndexChanged.connect(lambda i: self.zoom_setzen(ZOOMSTUFEN[i]))
+        foot.addWidget(self.zoom)
         ver = QtWidgets.QLabel(f"v{__version__}")
         ver.setStyleSheet(f"color: {DIM};")
         foot.addWidget(ver)
         rl.addLayout(foot)
         self.status.setSizePolicy(QtWidgets.QSizePolicy.Ignored, QtWidgets.QSizePolicy.Preferred)
         self.setCentralWidget(root)
-        self.passung = Bildschirmpassung(self, (1500, 900), self._zoomen)
+        self.passung = Bildschirmpassung(self, (1500, 900), self._auto_zoom)
+        for taste, f in (("Ctrl++", lambda: self.zoom_schritt(1)), ("Ctrl+=", lambda: self.zoom_schritt(1)),
+                         ("Ctrl+-", lambda: self.zoom_schritt(-1)), ("Ctrl+0", self.an_bildschirm_anpassen)):
+            QtWidgets.QShortcut(QtGui.QKeySequence(taste), self, activated=f)
 
         # ---------- Signale ----------
         refresh.clicked.connect(self.refresh_ports)
@@ -490,6 +558,7 @@ class MainWindow(QtWidgets.QMainWindow):
         self.rng.valueChanged.connect(self.radar.set_range)
         self.mode.currentIndexChanged.connect(self._mode_changed)
         b_csv.clicked.connect(self.save_csv)
+        self.fit_btn.clicked.connect(self.an_bildschirm_anpassen)
         self.beam_chk.toggled.connect(self._beam_toggled)
         self.beam_slider.valueChanged.connect(
             lambda v: self.beam_lbl.setText(f"{v / 10:.1f} s/U".replace(".", ",")))
@@ -508,12 +577,15 @@ class MainWindow(QtWidgets.QMainWindow):
         self._mode_changed()
 
         # ---------- Update-Prüfung (GitHub-Releases, im Hintergrund) ----------
-        self._update_found = None
-        update.im_hintergrund(lambda gefunden: setattr(self, "_update_found", gefunden))
+        self.updater = update.Updater()
+        self.updater.still_pruefen(erzwingen=True)   # bei jedem Start einmal nachsehen
+        self._update_zuletzt = None
         self._update_timer = QtCore.QTimer(self)
-        self._update_timer.timeout.connect(self._check_update_result)
-        self._update_timer.start(500)
-        self._update_polls = 0
+        self._update_timer.timeout.connect(self._update_tick)
+        self._update_timer.start(300)
+        self._taeglich = QtCore.QTimer(self)
+        self._taeglich.timeout.connect(self.updater.still_pruefen)  # läuft das Programm lange: einmal am Tag
+        self._taeglich.start(60 * 60 * 1000)
         if demo:
             self.toggle()
             self.start_lidar()
@@ -526,8 +598,55 @@ class MainWindow(QtWidgets.QMainWindow):
         s.setStyleSheet(f"color: {GRID};")
         return s
 
+    def _auto_zoom(self, m):
+        """Maßstab vom Bildschirm (Größe, Auflösung, Windows-Skalierung) – mal eigenem Zoom."""
+        self._auto_m = m
+        self._zoomen(m * self.user_zoom)
+
+    def zoom_setzen(self, z):
+        self.user_zoom = z
+        self.einst.setValue("ansicht/zoom", z)
+        if self.zoom.currentData() != z:
+            self.zoom.blockSignals(True)
+            self.zoom.setCurrentIndex(ZOOMSTUFEN.index(z))
+            self.zoom.blockSignals(False)
+        self._zoomen(self._auto_m * z)
+        self._layout_anpassen()
+
+    def an_bildschirm_anpassen(self):
+        """Ansicht zurücksetzen: Zoom 100 %, Fenster ganz auf den Bildschirm, Radar mittig, Spalte nach oben."""
+        self.zoom_setzen(1.0)
+        if not (self.isMaximized() or self.isFullScreen()):
+            self.passung.spaeter()
+        self.radar.anpassen()
+        self.rollen.verticalScrollBar().setValue(0)
+        self.split.setOrientation(QtCore.Qt.Horizontal)   # neu entscheiden lassen
+        self._layout_anpassen()
+        if self.split.orientation() == QtCore.Qt.Horizontal:
+            self.split.setSizes([int(self.width() * 0.53), int(self.width() * 0.47)])
+        self.status.setText("Ansicht an den Bildschirm angepasst.")
+
+    def zoom_schritt(self, richtung):
+        i = ZOOMSTUFEN.index(self.user_zoom) if self.user_zoom in ZOOMSTUFEN else ZOOMSTUFEN.index(1.0)
+        self.zoom_setzen(ZOOMSTUFEN[max(0, min(len(ZOOMSTUFEN) - 1, i + richtung))])
+
+    def _layout_anpassen(self):
+        """Schmales oder hochkant gestelltes Fenster: Radar oben, Kennzahlen darunter."""
+        m = getattr(self, "_m", 1.0)
+        schmal = self.width() < 1100 * m or self.height() > self.width() * 1.1
+        soll = QtCore.Qt.Vertical if schmal else QtCore.Qt.Horizontal
+        if self.split.orientation() != soll:
+            self.split.setOrientation(soll)
+            if schmal:
+                self.split.setSizes([int(self.height() * 0.5), int(self.height() * 0.5)])
+            else:
+                self.split.setSizes([int(self.width() * 0.53), int(self.width() * 0.47)])
+
     def _zoomen(self, m):
         """Schrift und Mindesthöhen auf den Maßstab des Bildschirms umstellen."""
+        self._m = m
+        self.ebenen.massstab(m)
+        self.radar.massstab(m)
         self.setStyleSheet(stil(STYLE, m))
         self.hud.setStyleSheet(stil(HUD_STYLE, m))
         for w, hoehe in ((self.rpm_plot, 140), (self.prof, 150), (self.table, 230 if m >= 1 else 160)):
@@ -535,6 +654,8 @@ class MainWindow(QtWidgets.QMainWindow):
 
     def resizeEvent(self, ev):
         super().resizeEvent(ev)
+        if hasattr(self, "split"):
+            self._layout_anpassen()
         QtCore.QTimer.singleShot(0, self._place_badge)
 
     def _place_badge(self):
@@ -872,41 +993,46 @@ class MainWindow(QtWidgets.QMainWindow):
                          f"{int(self.weak_mask[a])};{dd * math.cos(r):.0f};{dd * math.sin(r):.0f}\n")
         self.status.setText(f"Gespeichert: {fn}")
 
-    def _check_update_result(self):
-        self._update_polls += 1
-        if self._update_found:
-            ver, _url = self._update_found
-            self.update_btn.setText(f"⬆ Update {ver} installieren")
-            self.update_btn.setToolTip("Neue Version auf GitHub gefunden")
-            self.update_btn.show()
-            self._update_timer.stop()
-        elif self._update_polls > 30:  # 15 s, danach nicht mehr nachsehen
-            self._update_timer.stop()
+    def updater_suchen(self):
+        self.updater.suchen_und_installieren()
 
     def install_update(self):
-        if not self._update_found:
+        self.updater.installieren()
+
+    def _update_tick(self):
+        u = self.updater
+        z = (u.zustand, u.prozent)
+        if z == self._update_zuletzt:
             return
-        ver, url = self._update_found
-        antwort = QtWidgets.QMessageBox.question(
-            self, "Update installieren",
-            f"LidarScanner {ver} ist verfügbar (installiert: {__version__}).\n\n"
-            "Jetzt herunterladen und den Installer starten?\n"
-            "LidarScanner wird dafür beendet.")
-        if antwort != QtWidgets.QMessageBox.Yes:
-            return
-        self.update_btn.setEnabled(False)
-        self.update_btn.setText("Lade Update …")
-        QtWidgets.QApplication.setOverrideCursor(QtCore.Qt.WaitCursor)
-        QtWidgets.QApplication.processEvents()
-        pfad = update.herunterladen(url)
-        QtWidgets.QApplication.restoreOverrideCursor()
-        if pfad and update.installer_starten(pfad):
-            self.close()
-            return
-        self.update_btn.setEnabled(True)
-        self.update_btn.setText(f"⬆ Update {ver} installieren")
-        QtWidgets.QMessageBox.warning(self, "Update", "Das Update konnte nicht geladen werden.\n"
-                                      "Bitte später erneut versuchen oder von GitHub laden.")
+        self._update_zuletzt = z
+        self.check_btn.setEnabled(not u.beschaeftigt())
+        if u.zustand == "neu" and u.info:
+            self.update_btn.setText(f"⬆ Update {u.info['version']} installieren")
+            self.update_btn.setToolTip("Neue Version auf GitHub – Klick lädt, prüft und installiert sie")
+            self.update_btn.setEnabled(True)
+            self.update_btn.show()
+        elif u.zustand == "pruefe":
+            self.check_btn.setText("Suche Update …")
+        elif u.zustand == "lade":
+            self.update_btn.show()
+            self.update_btn.setEnabled(False)
+            self.update_btn.setText(f"Lade Update {u.info['version'] if u.info else ''} … {u.prozent} %")
+            self.check_btn.setText("Nach Updates suchen")
+        elif u.zustand == "aktuell":
+            self.check_btn.setText("✓ Aktuell")
+            self.status.setText(f"LidarScanner {__version__} ist die neueste Version.")
+            QtCore.QTimer.singleShot(4000, lambda: self.check_btn.setText("Nach Updates suchen"))
+            u.zustand = "ruhe"
+        elif u.zustand == "fehler":
+            self.check_btn.setText("Nach Updates suchen")
+            self.update_btn.setEnabled(True)
+            if u.info:
+                self.update_btn.setText(f"⬆ Update {u.info['version']} installieren")
+            QtWidgets.QMessageBox.warning(self, "Update", u.meldung or "Update fehlgeschlagen.")
+            u.zustand = "neu" if u.info else "ruhe"
+        elif u.zustand == "fertig":
+            self.update_btn.setText("Installer gestartet – LidarScanner wird beendet")
+            QtCore.QTimer.singleShot(800, self.close)
 
     def closeEvent(self, ev):
         if self.src:
@@ -919,11 +1045,21 @@ class MainWindow(QtWidgets.QMainWindow):
         ev.accept()
 
 
+def hohe_aufloesung():
+    """Windows-Skalierung (125 %, 150 %, 200 % …) sauber übernehmen – vor dem Anlegen der App aufrufen."""
+    QtCore.QCoreApplication.setAttribute(QtCore.Qt.AA_EnableHighDpiScaling, True)
+    QtCore.QCoreApplication.setAttribute(QtCore.Qt.AA_UseHighDpiPixmaps, True)
+    if hasattr(QtGui.QGuiApplication, "setHighDpiScaleFactorRoundingPolicy"):
+        QtGui.QGuiApplication.setHighDpiScaleFactorRoundingPolicy(
+            QtCore.Qt.HighDpiScaleFactorRoundingPolicy.PassThrough)
+
+
 def main():
     ap = argparse.ArgumentParser(description="LidarScanner GUI")
     ap.add_argument("--serial", action="store_true", help="echte Hardware statt Demo-Gerät")
     args = ap.parse_args()
     pg.setConfigOptions(antialias=True)
+    hohe_aufloesung()
     app = QtWidgets.QApplication(sys.argv)
     w = MainWindow(demo=not args.serial)
     w.show()

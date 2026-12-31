@@ -75,9 +75,23 @@ class AnalyseEbenen:
         for it in (self.frei, self.waende_glow, self.waende, self.kaesten, self.naechst):
             it.setZValue(-5)
 
+    def massstab(self, m):
+        """Schriftgröße der Beschriftungen und Punktgrößen an den Maßstab anpassen."""
+        self.m = m
+        for t in self.wand_text + [self.naechst_text, self.person_text]:
+            t.setFont(self._font())
+        self.bewegt.setSize(9 * m)
+        self.ring.setSize(5 * m)
+
+    def _font(self):
+        f = QtGui.QFont()
+        f.setPointSizeF(9 * getattr(self, "m", 1.0))
+        return f
+
     def _txt(self, liste, n):
         while len(liste) < n:
             t = pg.TextItem("", color=ACCENT, anchor=(0.5, 1))
+            t.setFont(self._font())
             t.setZValue(5)
             self.r.addItem(t)
             liste.append(t)
