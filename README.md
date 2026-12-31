@@ -16,7 +16,7 @@ Turns the laser scanner of an old robot vacuum (LDS-007) into a 360° scanner fo
 ## Install
 
 1. Download the setup from the [latest release](https://github.com/wikischwemler-ops/LidarScanner/releases/latest) and run it, no administrator rights needed.
-2. Flash the firmware to the ESP32 and connect the lidar, see the [manual (German)](docs/handbuch.md).
+2. Flash the firmware to the ESP32 and connect the lidar, see the [manual](docs/manual.md).
 3. Click **LDS007 suchen** (find), **Verbinden** (connect), **Start**. Without hardware: "LidarScanner Demo" in the Start menu.
 
-Wiring, data format and building: [manual (German)](docs/handbuch.md). Quick guide: [ANLEITUNG.md (German)](ANLEITUNG.md). License: [MIT](LICENSE).
+Wiring, data format and building: [manual](docs/manual.md). Quick guide: [ANLEITUNG.md](ANLEITUNG.md). License: [MIT](LICENSE).
