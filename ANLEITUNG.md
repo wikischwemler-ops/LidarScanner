@@ -25,6 +25,16 @@ Rechts im Feld **Analysen** stehen sieben Auswertungen: Grundriss, Belegungskart
 Alle sind beim ersten Start an. Mit dem Haken schaltest du jede einzeln ab oder an, „alle an“ und „alle aus“ schalten alle. Die Auswahl bleibt beim nächsten Start erhalten.
 Die Bewegungserkennung lernt zuerst etwa 15 Umläufe lang den leeren Raum. Hat sich der Raum verändert, klick auf „neu lernen“.
 
+## Ansicht und Größe
+- **⤢ An Bildschirm anpassen** (oben in der Leiste, auch Strg 0 oder Doppelklick ins Radar) holt alles zurück: Radar mittig und ganz sichtbar, rechte Spalte nach oben gerollt, Größe 100 %, Fenster ganz auf dem Bildschirm.
+- Die Größe der Oberfläche stellst du unten rechts ein (70 % bis 160 %) oder mit Strg + und Strg −. Die Einstellung bleibt gespeichert.
+- Das Programm passt sich Bildschirmgröße, Auflösung und Windows-Skalierung (125 %, 150 %, 200 %) selbst an. Ist das Fenster schmal oder hochkant, steht das Radar oben und die Kennzahlen darunter.
+- Im Radar kannst du mit dem Mausrad zoomen und ziehen. Es lässt sich dabei nie ganz aus dem Bild schieben.
+
+## Updates
+- Beim Start schaut LidarScanner auf GitHub nach einer neuen Version. Gibt es eine, erscheint unten rechts der orange Knopf **⬆ Update installieren**.
+- **Nach Updates suchen** prüft sofort. Ist eine neue Version da, wird sie gleich geladen, mit der Prüfsumme kontrolliert und der Installer gestartet. LidarScanner schließt sich dafür und startet am Ende des Installers neu.
+
 ## Wenn etwas nicht geht
 | Problem | Lösung |
 |---|---|

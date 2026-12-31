@@ -42,7 +42,8 @@ Der LDS-007 dreht sich gut 4-mal pro Sekunde, misst rund 1000 Punkte pro Sekunde
 | 📈 **12 Live-Kennzahlen** | Drehzahl, Scan-Frequenz, Punkte/s, Gültigkeit, Prüfsummenfehler, Datenrate … |
 | 🔬 **Bis aufs Byte** | jeder 22-Byte-Frame dekodiert, dazu der rohe Hex-Strom |
 | ▶ **Ein Klick** | „LDS007 suchen“ findet den richtigen COM-Port, ▶ Start / ■ Stop steuern den Motor |
-| ⬆ **Updates** | meldet neue Versionen auf GitHub und installiert sie auf Wunsch |
+| ⬆ **Updates** | prüft GitHub beim Start, „Nach Updates suchen“ lädt, prüft (SHA-256) und installiert automatisch |
+| 🖥️ **Passt auf jeden Bildschirm** | 13 bis 27 Zoll, Windows-Skalierung, Zoom 70–160 %, Knopf „An Bildschirm anpassen“ |
 | 🧠 **7 Analysen** | Grundriss, Karte, Objekte, Bewegung, Heatmap, Material, Gesundheit – einzeln schaltbar |
 | 💾 **Export** | Scan als CSV mit Winkel, Distanz, Intensität und Flags |
 | 🧪 **Demo ohne Hardware** | `LidarScanner.exe --demo` simuliert einen Raum mit Säule, Glasfront, Schrank und einer laufenden Person |
