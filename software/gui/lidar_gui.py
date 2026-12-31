@@ -26,6 +26,8 @@ from version import __version__
 import update
 from fenster import Bildschirmpassung, Rollspalte, Umbruch, stil
 from demo_device import DemoLidar
+from analyse import Analysator
+from analyse_ansicht import AnalyseEbenen, AnalyseFeld
 
 try:
     import serial
@@ -360,6 +362,11 @@ class MainWindow(QtWidgets.QMainWindow):
 
         # ---------- Radar ----------
         self.radar = Radar()
+        self.ana = Analysator()
+        self.einst = QtCore.QSettings("LidarScanner", "LidarScanner")
+        self.ebenen = AnalyseEbenen(self.radar, self.ana)
+        self.ana_feld = AnalyseFeld(self.ana, self.einst)
+        self.ana_feld.umgeschaltet.connect(self.ebenen.zeichnen)
         self.hud = QtWidgets.QLabel(self.radar)
         self.hud.move(16, 12)
         self.badge = QtWidgets.QLabel("LDS-007 · Format am 18.12. bestätigt", self.radar)
@@ -434,6 +441,7 @@ class MainWindow(QtWidgets.QMainWindow):
         right = QtWidgets.QVBoxLayout()
         right.setSpacing(8)
         right.addWidget(tiles_w)
+        right.addWidget(self.ana_feld)
         right.addWidget(panel("Drehzahlverlauf", self.rpm_plot), 2)
         right.addWidget(panel("Profil: Distanz und Intensität je Winkel", self.prof), 2)
         lower = QtWidgets.QHBoxLayout()
@@ -539,6 +547,8 @@ class MainWindow(QtWidgets.QMainWindow):
         return self.src is not None and (time.time() - getattr(self, "last_rx_t", 0.0)) < self.LIVE_TIMEOUT
 
     def reset_data(self):
+        if hasattr(self, "ana"):
+            self.ana.reset()
         self.last_rx_t = 0.0
         self.dist = np.full(360, np.nan)
         self.inten = np.zeros(360)
@@ -690,6 +700,9 @@ class MainWindow(QtWidgets.QMainWindow):
             self.last_rx_t = now
             if self.last_idx is not None and f.index < self.last_idx:
                 self.rev_times.append(now)
+                if not self.pause.isChecked():
+                    # ein Umlauf ist komplett: an die Analysen geben
+                    self.ana.umlauf(self.dist.copy(), self.inten.copy(), f.rpm, now)
             self.last_idx = f.index
             self.last_frame = f
             self.rpm_hist.append((now - self.t_start, f.rpm))
@@ -794,6 +807,9 @@ class MainWindow(QtWidgets.QMainWindow):
         if self.meas_hist:
             m = np.array(self.meas_hist)
             self.c_meas.setData(m[:, 0], m[:, 1])
+        # Analysen
+        self.ana_feld.aktualisieren(p.frames_ok, p.frames_bad, p.aux_frames)
+        self.ebenen.zeichnen()
         # Profil
         self.c_dist.setData(np.arange(360), self.dist)
         self.bars.setOpts(height=self.inten)
